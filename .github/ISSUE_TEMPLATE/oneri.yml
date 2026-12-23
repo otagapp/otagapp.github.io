@@ -1,0 +1,37 @@
+name: Öneri gönder
+description: Yeni bir özellik ya da iyileştirme fikri
+title: "[Öneri] "
+labels: ["öneri"]
+body:
+  - type: markdown
+    attributes:
+      value: Fikrin için teşekkürler! Otağ'ı sahada kullananların önerileri yol haritasını belirliyor.
+  - type: textarea
+    id: fikir
+    attributes:
+      label: Önerin ne?
+      placeholder: "Örn: Rota planında mola sürelerini etap başına ayrı girebilmek."
+    validations:
+      required: true
+  - type: textarea
+    id: neden
+    attributes:
+      label: Hangi durumda işine yarar?
+      description: Bunu ne zaman, nerede kullanırdın?
+    validations:
+      required: false
+  - type: dropdown
+    id: alan
+    attributes:
+      label: Hangi bölümle ilgili?
+      options:
+        - Harita ve katmanlar
+        - İz kaydı
+        - Rota ve plan
+        - Hava
+        - Güvenlik ve 112
+        - Takım
+        - Ayarlar ve görünüm
+        - Diğer
+    validations:
+      required: false
