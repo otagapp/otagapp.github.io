@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paylaşılan iz · Otağ</title>
+<meta name="description" content="Otağ ile kaydedilmiş bir yürüyüş izi: harita, yükseklik profili ve istatistikler.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1c19">
+<meta property="og:title" content="Otağ ile kaydedilmiş bir iz">
+<meta property="og:description" content="Haritada gör, yükseklik profiline bak, GPX olarak indir.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://otagapp.github.io/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../logo-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Paylaşılan iz sayfası: veri linkin # kısmında, sunucuya gitmez. Tasarım ana siteyle aynı paftayı izler. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f6,#131f1c);--surf:light-dark(#ffffff,#1a2622);--ink:light-dark(#0e1c19,#e8f0ed);--mut:light-dark(#4a5f59,#a6b9b3);--line:light-dark(#d6e0dc,#33443f);
+--or:#e8541b;--btn:#cf4516;--or-ink:light-dark(#c2410c,#ff9466);--tq:light-dark(#0b7d72,#2fc4b4);--night:#0e1c19;--nink:#eef5f2;--nmut:#a3bab3;--nline:#25403a;
+--disp:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--disp)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px;border-radius:4px}
+.in{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:var(--night);color:var(--nink);border-bottom:1px solid var(--nline)}
+header .in{display:flex;align-items:center;gap:12px;min-height:60px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 21px var(--disp);font-stretch:118%;letter-spacing:-.02em}
+.brand img{width:32px;height:32px;border-radius:8px}
+header .get{margin-left:auto;background:var(--btn);color:#fff;text-decoration:none;font-weight:700;font-size:14.5px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;border-radius:10px}
+.top{background:var(--night);color:var(--nink);padding:22px 0 26px}
+.kick{font:500 13px var(--mono);color:var(--nmut)}
+h1{margin:6px 0 0;font:850 clamp(28px,5vw,46px)/1.05 var(--disp);font-stretch:116%;letter-spacing:-.02em;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--nline);border:1px solid var(--nline);border-radius:14px;overflow:hidden;margin-top:20px}
+.stats div{background:#132a25;padding:12px 14px}
+.stats b{display:block;white-space:nowrap;font:700 clamp(20px,3vw,26px)/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--nmut)}
+#map{height:min(62vh,520px);background:#dfe7e4}
+.prof{background:var(--surf);border-bottom:1px solid var(--line);padding:16px 0 10px}
+.prof h2{margin:0 0 6px;font-size:15px;font-weight:800;display:flex;justify-content:space-between;gap:10px}
+.prof h2 span{font:500 13px var(--mono);color:var(--mut)}
+#pf{width:100%;height:170px;display:block;touch-action:none;cursor:crosshair}
+.acts{display:flex;gap:12px;flex-wrap:wrap;padding:20px 0}
+.btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 18px;border-radius:12px;font-weight:800;font-size:16px;text-decoration:none;border:0;cursor:pointer;font-family:var(--disp)}
+.btn.p{background:var(--btn);color:#fff}.btn.p:hover{background:#b83c12}
+.btn.s{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.s:hover{border-color:var(--or)}
+.btn svg{width:19px;height:19px}
+.cta{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:6px 0 30px}
+.cta img{width:56px;height:56px;border-radius:14px}
+.cta p{margin:0;flex:1 1 260px;color:var(--mut);font-size:15px}.cta p b{display:block;color:var(--ink);font-size:17px}
+.err{padding:60px 0;text-align:center}.err h1{color:var(--ink)}.err p{color:var(--mut)}
+.note{font-size:13px;color:var(--mut);padding-bottom:30px}
+.leaflet-container{font:13px var(--disp)}
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+footer{background:var(--night);color:var(--nmut);font-size:14px}footer .in{padding:20px max(4vw,16px)}
+</style>
+</head>
+<body>
+<header><div class="in"><a class="brand" href="../"><img src="../logo-64.png" width="32" height="32" alt="">Otağ</a><a class="get" href="../#kur">Otağ'ı indir</a></div></header>
+<main id="app">
+ <div class="err in" id="load"><p>İz yükleniyor…</p></div>
+</main>
+<footer><div class="in">Harita: © OpenTopoMap, © OpenStreetMap katkıcıları. Bu iz linkin içinde taşınır; sunucuya gönderilmez.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+var app=document.getElementById("app");
+function $(s,r){return(r||document).querySelector(s)}
+function fail(msg){app.innerHTML='<div class="err in"><h1>İz açılamadı</h1><p></p><p><a class="btn p" href="../">Otağ sitesine git</a></p></div>';$("p",app).textContent=msg}
+
+/* --- çözümleme: #v1.<deflate-raw + base64url>  ya da  #u1.<base64url JSON> --- */
+function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function decode(h){var m=/^#(v1|u1)\.([A-Za-z0-9_-]+)$/.exec(h);if(!m)throw new Error("Link eksik ya da bozuk.");var u=b64d(m[2]),txt;
+if(m[1]==="v1"){if(!window.DecompressionStream)throw new Error("Bu tarayıcı sıkıştırılmış izi açamıyor. Güncel bir tarayıcıyla dene.");
+var ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter();w.write(u);w.close();txt=await new Response(ds.readable).text()}
+else txt=new TextDecoder().decode(u);return JSON.parse(txt)}
+function plDec(s){var i=0,la=0,lo=0,out=[];while(i<s.length){var r=[0,0];for(var k=0;k<2;k++){var sh=0,res=0,b;do{b=s.charCodeAt(i++)-63;res|=(b&31)<<sh;sh+=5}while(b>=32&&i<s.length);r[k]=(res&1)?~(res>>1):(res>>1)}la+=r[0];lo+=r[1];out.push([la/1e5,lo/1e5])}return out}
+function intDec(s){var i=0,v=0,out=[];while(i<s.length){var sh=0,res=0,b;do{b=s.charCodeAt(i++)-63;res|=(b&31)<<sh;sh+=5}while(b>=32&&i<s.length);v+=(res&1)?~(res>>1):(res>>1);out.push(v)}return out}
+function hv(a,b){var r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(y/2)*Math.sin(y/2);return 12742000*Math.asin(Math.sqrt(h))}
+function km(m){return m<1000?Math.round(m)+" m":(m/1000).toLocaleString("tr-TR",{maximumFractionDigits:m<10000?2:1})+" km"}
+function dur(s){if(!s||s<0)return"–";s=Math.round(s/60);return s>=60?Math.floor(s/60)+" sa "+("0"+s%60).slice(-2)+" dk":s+" dk"}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+decode(location.hash).then(render).catch(function(e){fail(e&&e.message||"Link çözülemedi.")});
+window.addEventListener("hashchange",function(){location.reload()});
+
+function render(o){
+var P=plDec(o.p||"");if(P.length<2)throw new Error("İzde yeterli nokta yok.");
+var E=o.e?intDec(o.e):null;if(E&&E.length!==P.length)E=null;
+var D=[0];for(var i=1;i<P.length;i++)D.push(D[i-1]+hv(P[i-1],P[i]));
+var total=o.d||D[D.length-1],name=o.n||"Adsız iz",date=o.a?new Date(o.a):null;
+var hi=E?Math.max.apply(0,E):null,lo=E?Math.min.apply(0,E):null;
+document.title=name+" · Otağ";
+app.innerHTML='<section class="top"><div class="in"><div class="kick"></div><h1></h1><div class="stats"></div></div></section>'+
+'<div id="map" role="img" aria-label="İzin haritası"></div>'+
+(E?'<section class="prof"><div class="in"><h2>Yükseklik profili <span id="pv">İmleci gezdir</span></h2><svg id="pf" aria-label="Yükseklik profili"></svg></div></section>':"")+
+'<div class="in"><div class="acts"><button class="btn p" id="gpx" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>GPX indir</button>'+
+'<button class="btn s" id="cp" type="button">Linki kopyala</button></div>'+
+'<div class="cta"><img src="../logo-192.png" alt=""><p><b>Bu iz Otağ ile kaydedildi.</b>İnternet yokken de çalışan harita, iz kaydı ve dağ güvenliği uygulaması. Hesap yok, reklam yok.</p><a class="btn p" href="../">Otağ\'ı tanı</a></div>'+
+'<p class="note">GPX dosyasını Otağ\'da ya da başka bir harita uygulamasında rota olarak açabilirsin.</p></div>';
+$(".kick").textContent=(date?date.toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})+" · ":"")+"Paylaşılan iz";
+$("h1",app).textContent=name;
+var st=[[km(total),"Mesafe"],[dur(o.s),"Toplam süre"]];if(o.m)st.push([dur(o.m),"Hareket"]);
+if(o.g!=null)st.push(["↑ "+Math.round(o.g)+" m","Tırmanış"]);if(o.l!=null)st.push(["↓ "+Math.round(o.l)+" m","İniş"]);if(hi!=null)st.push([Math.round(hi)+" m","En yüksek"]);
+$(".stats").innerHTML=st.map(function(x){return"<div><b>"+esc(x[0])+"</b><span>"+esc(x[1])+"</span></div>"}).join("");
+
+/* harita */
+var map=L.map("map",{zoomControl:true,scrollWheelZoom:false});
+L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,subdomains:"abc",attribution:"© OpenTopoMap (CC-BY-SA), © OpenStreetMap"}).addTo(map);
+var ln=L.polyline(P,{color:"#0e1c19",weight:8,opacity:.35}).addTo(map);L.polyline(P,{color:"#e8541b",weight:4.5}).addTo(map);
+function pin(c){return L.divIcon({className:"",html:'<div class="pin" style="background:'+c+'"></div>',iconSize:[18,18],iconAnchor:[9,9]})}
+L.marker(P[0],{icon:pin("#1f9d55"),title:"Başlangıç"}).addTo(map);L.marker(P[P.length-1],{icon:pin("#d64541"),title:"Bitiş"}).addTo(map);
+map.fitBounds(ln.getBounds(),{padding:[24,24]});
+map.on("click",function(){map.scrollWheelZoom.enable()});
+var hm=L.circleMarker(P[0],{radius:7,color:"#fff",weight:3,fillColor:"#0b7d72",fillOpacity:1,opacity:0}).addTo(map);hm.setStyle({fillOpacity:0});
+
+/* profil */
+if(E){var svg=$("#pf"),pv=$("#pv"),W=0,H=170,pl=44,pr=10,pt=10,pb=24,range=Math.max(20,hi-lo),y0=lo-range*.08,y1=hi+range*.08;
+ function X(d){return pl+(W-pl-pr)*d/D[D.length-1]}function Y(e){return pt+(H-pt-pb)*(1-(e-y0)/(y1-y0))}
+ function draw(){W=svg.clientWidth||600;svg.setAttribute("viewBox","0 0 "+W+" "+H);var s="";
+  var step=Math.pow(10,Math.floor(Math.log10(range)));if(range/step<3)step/=2;if(range/step>6)step*=2;
+  for(var g=Math.ceil(y0/step)*step;g<=y1;g+=step)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(g).toFixed(1)+'" y2="'+Y(g).toFixed(1)+'" style="stroke:var(--line)"/><text x="'+(pl-6)+'" y="'+(Y(g)+4).toFixed(1)+'" text-anchor="end" font-size="11" font-family="JetBrains Mono,monospace" style="fill:var(--mut)">'+Math.round(g)+'</text>';
+  var kmStep=D[D.length-1]>20000?5000:D[D.length-1]>8000?2000:1000;for(var k=kmStep;k<D[D.length-1];k+=kmStep)s+='<text x="'+X(k).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" font-family="JetBrains Mono,monospace" style="fill:var(--mut)">'+(k/1000)+' km</text>';
+  var d="M"+X(0).toFixed(1)+" "+Y(E[0]).toFixed(1);for(var i=1;i<E.length;i++)d+="L"+X(D[i]).toFixed(1)+" "+Y(E[i]).toFixed(1);
+  s+='<path d="'+d+"L"+X(D[D.length-1]).toFixed(1)+" "+(H-pb)+"L"+X(0).toFixed(1)+" "+(H-pb)+'Z" fill="#e8541b" fill-opacity=".16"/><path d="'+d+'" fill="none" stroke="#e8541b" stroke-width="2.2" stroke-linejoin="round"/>';
+  s+='<line id="cx" y1="'+pt+'" y2="'+(H-pb)+'" style="stroke:var(--ink)" stroke-width="1" opacity="0"/><circle id="cc" r="4.5" fill="#0b7d72" stroke="#fff" stroke-width="2" opacity="0"/>';
+  svg.innerHTML=s}
+ draw();window.addEventListener("resize",draw);
+ function at(ev){var r=svg.getBoundingClientRect(),x=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left,dd=(x-pl)/(W-pl-pr)*D[D.length-1];dd=Math.max(0,Math.min(D[D.length-1],dd));
+  var lo2=0,hi2=D.length-1;while(hi2-lo2>1){var m=(lo2+hi2)>>1;if(D[m]<dd)lo2=m;else hi2=m}var i=dd-D[lo2]<D[hi2]-dd?lo2:hi2;
+  var cx=$("#cx"),cc=$("#cc");cx.setAttribute("x1",X(D[i]));cx.setAttribute("x2",X(D[i]));cx.setAttribute("opacity",".5");cc.setAttribute("cx",X(D[i]));cc.setAttribute("cy",Y(E[i]));cc.setAttribute("opacity","1");
+  pv.textContent=km(D[i])+" · "+Math.round(E[i])+" m";hm.setLatLng(P[i]);hm.setStyle({opacity:1,fillOpacity:1});if(ev.cancelable&&ev.touches)ev.preventDefault()}
+ svg.addEventListener("pointermove",at);svg.addEventListener("touchmove",at,{passive:false});svg.addEventListener("touchstart",at,{passive:false});
+ svg.addEventListener("pointerleave",function(){pv.textContent="İmleci gezdir"})}
+
+/* GPX ve link */
+$("#gpx").onclick=function(){var x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Otağ" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>'+esc(name)+'</name>'+(date?"<time>"+date.toISOString()+"</time>":"")+'</metadata>\n<trk><name>'+esc(name)+'</name><trkseg>\n';
+ P.forEach(function(p,i){x+='<trkpt lat="'+p[0].toFixed(5)+'" lon="'+p[1].toFixed(5)+'">'+(E?"<ele>"+E[i]+"</ele>":"")+"</trkpt>\n"});x+="</trkseg></trk>\n</gpx>\n";
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([x],{type:"application/gpx+xml"}));a.download=(name.replace(/[^\p{L}\p{N} _-]/gu,"").trim().replace(/\s+/g,"-")||"otag-iz")+".gpx";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
+$("#cp").onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent="Kopyalandı ✓"},function(){prompt("Linki kopyala:",location.href)})};
+}
+})();
+</script>
+</body>
+</html>

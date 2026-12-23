@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://otagapp.github.io/</loc>
+    <lastmod>2026-12-23</lastmod>
+    <image:image><image:loc>https://otagapp.github.io/og.jpg</image:loc></image:image>
+    <image:image><image:loc>https://otagapp.github.io/ekran/harita.jpg</image:loc></image:image>
+    <image:image><image:loc>https://otagapp.github.io/ekran/egim.jpg</image:loc></image:image>
+    <image:image><image:loc>https://otagapp.github.io/ekran/uc-boyut.jpg</image:loc></image:image>
+    <image:image><image:loc>https://otagapp.github.io/ekran/acil.jpg</image:loc></image:image>
+  </url>
+</urlset>
