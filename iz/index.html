@@ -63,18 +63,27 @@ footer{background:var(--night);color:var(--nmut);font-size:14px}footer .in{paddi
 <main id="app">
  <div class="err in" id="load"><p>İz yükleniyor…</p></div>
 </main>
-<footer><div class="in">Harita: © OpenTopoMap, © OpenStreetMap katkıcıları. Bu iz linkin içinde taşınır; sunucuya gönderilmez.</div></footer>
+<footer><div class="in">Harita: © OpenTopoMap, © OpenStreetMap katkıcıları. Paylaşan kişi linki istediği an silebilir.</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
 var app=document.getElementById("app");
 function $(s,r){return(r||document).querySelector(s)}
-function fail(msg){app.innerHTML='<div class="err in"><h1>İz açılamadı</h1><p></p><p><a class="btn p" href="../">Otağ sitesine git</a></p></div>';$("p",app).textContent=msg}
+function fail(msg,gone){app.innerHTML='<div class="err in"><h1>'+(gone?"Bu iz artık paylaşılmıyor":"İz açılamadı")+'</h1><p></p><p><a class="btn p" href="../">Otağ sitesine git</a></p></div>';$("p",app).textContent=msg}
 
 /* --- çözümleme: #v1.<deflate-raw + base64url>  ya da  #u1.<base64url JSON> --- */
 function b64d(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
-async function decode(h){var m=/^#(v1|u1)\.([A-Za-z0-9_-]+)$/.exec(h);if(!m)throw new Error("Link eksik ya da bozuk.");var u=b64d(m[2]),txt;
+var API="https://otag-iz.otag.workers.dev";
+/* #k.<anahtar>: iz Otağ sunucusunda; paylaşan sildiyse 404 döner */
+async function fetchK(id){var r;try{r=await fetch(API+"/s/"+id,{cache:"no-store"})}catch(e){throw new Error("Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip sayfayı yenile.")}
+var j={};try{j=await r.json()}catch(e){}if(r.status===404){var er=new Error(j.error||"Bu iz paylaşımdan kaldırılmış.");er.gone=true;throw er}if(!r.ok)throw new Error(j.error||"İz alınamadı (HTTP "+r.status+").");return"#v1."+j.d}
+/* Eski tip (#v1/#u1) linkler veriyi kendisi taşır; paylaşan kapatmak isterse linkin SHA-256 özetinin ilk 20 hanesi buraya eklenir. Linkin kendisi yazılmaz. */
+var REVOKED=["d35cd331ffafde02e218"];
+async function revoked(f){try{var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(f));var x=[].map.call(new Uint8Array(b),function(v){return("0"+v.toString(16)).slice(-2)}).join("").slice(0,20);return REVOKED.indexOf(x)>=0}catch(e){return false}}
+async function decode(h){var k=/^#k\.([a-z0-9]{4,16})$/.exec(h);if(k)h=await fetchK(k[1]);
+else if(await revoked(h.slice(1))){var er=new Error("Bu iz paylaşımdan kaldırılmış.");er.gone=true;throw er}
+var m=/^#(v1|u1)\.([A-Za-z0-9_-]+)$/.exec(h);if(!m)throw new Error("Link eksik ya da bozuk.");var u=b64d(m[2]),txt;
 if(m[1]==="v1"){if(!window.DecompressionStream)throw new Error("Bu tarayıcı sıkıştırılmış izi açamıyor. Güncel bir tarayıcıyla dene.");
 var ds=new DecompressionStream("deflate-raw"),w=ds.writable.getWriter();w.write(u);w.close();txt=await new Response(ds.readable).text()}
 else txt=new TextDecoder().decode(u);return JSON.parse(txt)}
@@ -85,7 +94,7 @@ function km(m){return m<1000?Math.round(m)+" m":(m/1000).toLocaleString("tr-TR",
 function dur(s){if(!s||s<0)return"–";s=Math.round(s/60);return s>=60?Math.floor(s/60)+" sa "+("0"+s%60).slice(-2)+" dk":s+" dk"}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
-decode(location.hash).then(render).catch(function(e){fail(e&&e.message||"Link çözülemedi.")});
+decode(location.hash).then(render).catch(function(e){fail(e&&e.message||"Link çözülemedi.",e&&e.gone)});
 window.addEventListener("hashchange",function(){location.reload()});
 
 function render(o){
